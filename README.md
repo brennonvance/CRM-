@@ -3,6 +3,11 @@
 A simple CRM for tracking leads and MRR across **Submattic** and
 **Superbroker**, shared between Brennon Vance and James Exarchou.
 
+**Two ways to use this:**
+
+1. **[Just try it out](#-easiest-way-to-see-it-running-no-installs-runs-in-your-browser)** — no installs, runs in your browser via a free GitHub Codespace. Data only lasts while the Codespace is open.
+2. **[Deploy it permanently to a real URL](#-deploy-to-a-permanent-url-your-real-crm)** — e.g. `partnership-crm.onrender.com` or a custom domain like `crm.submattic.com`. This is what you want for your actual business.
+
 ---
 
 ## 🚀 Easiest way to see it running (no installs, runs in your browser)
@@ -157,12 +162,104 @@ automatically the first time the app runs. If you ever want to start
 completely fresh, delete that file and re-run `./start.sh` — a brand
 new empty database will be created.
 
-> **Heads up:** Codespaces are temporary environments. Data you enter
-> inside a Codespace stays until you delete the Codespace, but if you
-> want this to be your real business CRM long-term you'll eventually
-> want to deploy it somewhere permanent (Render, Fly.io, Railway, etc.)
-> or run it on a computer you control. Ask for help when you're ready
-> and I'll walk you through it.
+> **Heads up:** Codespaces are temporary. The data you enter there is
+> fine for playing around, but for your real business use the
+> permanent deploy below.
+
+---
+
+## 🌐 Deploy to a permanent URL (your real CRM)
+
+This gives you a live website like `partnership-crm.onrender.com` that
+you and James can access from any device, any time, with your real
+business data safely stored.
+
+### Recommended: Render.com (~$8/month)
+
+Why Render: it auto-detects the `render.yaml` file in this repo and
+builds everything for you with almost no configuration. Your SQLite
+database sits on a persistent disk so your data survives restarts
+and redeploys.
+
+**Cost breakdown:**
+- Starter web service: **$7/month** (always-on, doesn't sleep)
+- 1 GB persistent disk: **$0.25/month** (1 GB fits *millions* of leads)
+- **Total: ~$7.25/month**
+
+You need the paid plan because Render's free plan (a) spins down after
+15 minutes of inactivity, and (b) does not support persistent disks,
+which means your SQLite database would get wiped on every restart.
+For a real business CRM you need persistence.
+
+#### Step-by-step
+
+1. **Create a Render account** at [render.com](https://render.com) —
+   sign in with your GitHub so Render can see your repos.
+2. **Add your payment method** under Account → Billing (you won't be
+   charged until you actually create a paid service).
+3. In the Render dashboard, click **New +** (top-right) →
+   **Blueprint**.
+4. Click **Connect a repository**, find **CRM-**, and click **Connect**.
+5. Render will find the `render.yaml` file in this repo and show you
+   a preview: one web service named `partnership-crm` + one disk.
+6. **Pick the branch** `claude/crm-business-dashboard-LTfez` (or
+   whatever branch you've merged this into — probably `main` by then).
+7. Click **Apply**. Render will start building. Watch the logs — after
+   2–3 minutes you'll see `Your service is live 🎉`.
+8. At the top of the service page you'll see a URL like
+   `https://partnership-crm.onrender.com`. Click it. Sign in with
+   `brennon` / `changeme`. **Change the passwords immediately** from
+   the Account page.
+
+That's it. Bookmark the URL. Share it with James. Your CRM is live.
+
+#### Hooking up a custom domain (optional)
+
+If you own a domain (e.g. `submattic.com`) and want the CRM at
+`crm.submattic.com`:
+
+1. On the Render service page, click **Settings** → **Custom Domains**
+   → **Add Custom Domain**.
+2. Type `crm.submattic.com` (or whatever subdomain you want).
+3. Render gives you a DNS record to add (typically a CNAME pointing
+   to `<your-service>.onrender.com`).
+4. Go to your domain registrar (GoDaddy, Namecheap, Cloudflare, etc.)
+   and add that DNS record. Wait 5–30 minutes for DNS to propagate.
+5. Render automatically provisions a free SSL certificate, so
+   `https://crm.submattic.com` just works.
+
+#### Auto-deploys when you change the code
+
+Render watches your GitHub branch. Every time new code is pushed, it
+rebuilds and redeploys automatically. Your data on the persistent disk
+is *not* touched by redeploys — only the app code is replaced.
+
+### Alternatives (if Render isn't your thing)
+
+| Option | Cost | Difficulty | Notes |
+|---|---|---|---|
+| **Render** (above) | ~$7.25/mo | Easiest | `render.yaml` is already in the repo. |
+| **Railway** | $5/mo minimum | Easy | Also GitHub-connected, similar UX. |
+| **Fly.io** | Free tier available | Medium | Has a generous free allowance with persistent volumes, but requires installing their CLI. |
+| **PythonAnywhere** | Free tier | Medium | Free `username.pythonanywhere.com` URL, no custom domain on free plan. Web-based setup but slightly fiddly. |
+| **Your own VPS** (DigitalOcean, Hetzner, etc.) | $4–6/mo | Hard | Most control, most work. Not recommended unless you already run servers. |
+
+If you want me to set up one of the alternatives instead, just say
+which one and I'll walk you through it.
+
+### Backing up your data
+
+Your whole CRM lives in one file: `instance/crm.db` on the Render
+persistent disk. To back it up on Render:
+
+1. Render dashboard → your service → **Shell** tab
+2. Run: `cp instance/crm.db /tmp/crm-backup-$(date +%F).db`
+3. Then from the Shell, download the file via the Files browser or
+   `base64 < /tmp/crm-backup-*.db` and copy-paste the output.
+
+Or simpler: once a month, sign in to the CRM as yourself, export
+customer data however you need it, and keep a copy in your own
+records.
 
 ---
 

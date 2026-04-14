@@ -1,0 +1,28 @@
+# Render Blueprint — one-click deploy config.
+# See: https://render.com/docs/blueprint-spec
+#
+# What this creates:
+#   - A web service running gunicorn (production-grade Flask server)
+#   - A 1 GB persistent disk mounted at instance/ so your SQLite DB
+#     survives restarts, redeploys, and the like
+#   - A randomly generated SECRET_KEY (used to sign login cookies)
+services:
+  - type: web
+    name: partnership-crm
+    runtime: python
+    # "starter" is Render's cheapest always-on plan (~$7/mo).
+    # The free plan spins down after 15 min of inactivity AND does not
+    # support persistent disks, so the SQLite DB would be wiped. Since
+    # this is a real business tool, we use the paid plan.
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 2 --bind 0.0.0.0:$PORT
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.11.9
+    disk:
+      name: crm-data
+      mountPath: /opt/render/project/src/instance
+      sizeGB: 1
