@@ -53,6 +53,12 @@ a:hover { text-decoration: underline; }
   background: var(--surface-2);
   text-decoration: none;
 }
+.topbar nav a.nav-cta {
+  margin-left: auto;
+  color: #fff;
+  background: var(--accent);
+}
+.topbar nav a.nav-cta:hover { background: var(--accent-hover); }
 .user-box {
   display: flex;
   align-items: center;

@@ -12,7 +12,7 @@
       {% endif %}
     </p>
   </div>
-  <a class="btn-primary" href="{{ url_for('new_lead', business=business) }}">+ New lead</a>
+  <a class="btn-primary" href="{{ url_for('new_lead', business=business) }}">+ New {{ BUSINESS_LABELS[business] }} lead</a>
 </section>
 
 <form method="get" class="filter-bar">
@@ -87,7 +87,7 @@
 {% else %}
 <div class="empty">
   <p>No leads yet for {{ BUSINESS_LABELS[business] }}.</p>
-  <a class="btn-primary" href="{{ url_for('new_lead', business=business) }}">Add the first one</a>
+  <a class="btn-primary" href="{{ url_for('new_lead', business=business) }}">Add your first {{ BUSINESS_LABELS[business] }} lead</a>
 </div>
 {% endif %}
 {% endblock %}

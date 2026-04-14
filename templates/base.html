@@ -17,6 +17,7 @@
       <a href="{{ url_for('list_leads', business='submattic') }}" class="{% if request.endpoint == 'list_leads' and business == 'submattic' %}active{% endif %}">Submattic</a>
       <a href="{{ url_for('list_leads', business='superbroker') }}" class="{% if request.endpoint == 'list_leads' and business == 'superbroker' %}active{% endif %}">Superbroker</a>
       <a href="{{ url_for('follow_ups') }}" class="{% if request.endpoint == 'follow_ups' %}active{% endif %}">Follow-ups</a>
+      <a href="{{ url_for('new_lead') }}" class="nav-cta {% if request.endpoint == 'new_lead' %}active{% endif %}">+ New Lead</a>
     </nav>
     <div class="user-box">
       <span>{{ current_user.display_name }}</span>

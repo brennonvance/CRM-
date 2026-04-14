@@ -249,12 +249,24 @@ def register_routes(app: Flask) -> None:
             status_filter=status_filter,
         )
 
-    @app.route("/leads/<business>/new", methods=["GET", "POST"])
+    @app.route("/leads/new", methods=["GET", "POST"])
     @login_required
-    def new_lead(business: str):
-        if business not in BUSINESSES:
-            abort(404)
+    def new_lead():
+        """Unified 'new lead' page. The company is picked on the form itself.
+
+        GET supports ?business=submattic|superbroker to pre-select the company
+        (used by the per-business list pages' "New lead" buttons).
+        """
         if request.method == "POST":
+            business = request.form.get("business", "").strip().lower()
+            if business not in BUSINESSES:
+                flash("Please choose a company for this lead.", "error")
+                return render_template(
+                    "lead_form.html",
+                    business=business or None,
+                    lead=None,
+                    form=request.form,
+                )
             lead = Lead(owner_id=current_user.id, business=business)
             error = apply_lead_form(lead, request.form, business)
             if error:
@@ -266,8 +278,12 @@ def register_routes(app: Flask) -> None:
             db.session.commit()
             flash(f"Added {lead.full_name} to {BUSINESS_LABELS[business]}.", "success")
             return redirect(url_for("list_leads", business=business))
+
+        preselect = request.args.get("business", "").strip().lower()
+        if preselect not in BUSINESSES:
+            preselect = None
         return render_template(
-            "lead_form.html", business=business, lead=None, form={}
+            "lead_form.html", business=preselect, lead=None, form={}
         )
 
     @app.route("/leads/<int:lead_id>/edit", methods=["GET", "POST"])

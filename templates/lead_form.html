@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Edit' if lead else 'New' }} {{ BUSINESS_LABELS[business] }} lead · Partnership CRM{% endblock %}
+{% block title %}{{ 'Edit lead' if lead else 'New lead' }} · Partnership CRM{% endblock %}
 {% block content %}
 {#- Helper: read value from submitted form first, then the lead, then default -#}
 {% macro v(field, default='') -%}
@@ -16,18 +16,33 @@
   {%- else -%}{{ default }}{%- endif -%}
 {%- endmacro %}
 
+{% set selected_business = form.get('business') if form and form.get('business') else business %}
+
 <section class="page-header">
-  <h1>{{ 'Edit' if lead else 'New' }} {{ BUSINESS_LABELS[business] }} lead</h1>
-  <p class="muted">
-    {% if business == 'submattic' %}
-      Submattic leads contribute their full monthly payment to MRR.
-    {% else %}
-      Superbroker leads contribute monthly payment × commission % to MRR.
-    {% endif %}
-  </p>
+  <h1>{{ 'Edit lead' if lead else 'New lead' }}</h1>
+  {% if lead %}
+  <p class="muted">Company: <strong>{{ BUSINESS_LABELS[lead.business] }}</strong> (cannot be changed after creation)</p>
+  {% else %}
+  <p class="muted">Pick which company this lead is for — Submattic and Superbroker are tracked separately.</p>
+  {% endif %}
 </section>
 
-<form method="post" class="card form-grid">
+<form method="post" class="card form-grid" id="lead-form">
+  {% if lead %}
+    {# Company is fixed on existing leads — leads don't move between businesses. #}
+    <input type="hidden" name="business" value="{{ lead.business }}" />
+  {% else %}
+  <label>
+    Company *
+    <select name="business" id="business-select" required>
+      <option value="" {% if not selected_business %}selected{% endif %} disabled>Choose company…</option>
+      {% for key, label in BUSINESS_LABELS.items() %}
+      <option value="{{ key }}" {% if selected_business == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+
   <div class="row">
     <label>
       First name *
@@ -49,12 +64,10 @@
       Monthly amount (USD)
       <input type="number" step="0.01" min="0" name="monthly_amount" value="{{ v('monthly_amount', '0.00') }}" />
     </label>
-    {% if business == 'superbroker' %}
-    <label>
+    <label id="commission-field" {% if selected_business != 'superbroker' %}style="display:none"{% endif %}>
       Commission % (typically 1–5)
       <input type="number" step="0.01" min="0" max="100" name="commission_pct" value="{{ v('commission_pct') }}" placeholder="e.g. 3" />
     </label>
-    {% endif %}
   </div>
 
   <div class="row">
@@ -92,7 +105,22 @@
 
   <div class="form-actions">
     <button type="submit" class="btn-primary">{{ 'Save changes' if lead else 'Add lead' }}</button>
-    <a class="btn-link" href="{{ url_for('list_leads', business=business) }}">Cancel</a>
+    <a class="btn-link" href="{{ url_for('dashboard') }}">Cancel</a>
   </div>
 </form>
+
+{% if not lead %}
+<script>
+  (function () {
+    var select = document.getElementById('business-select');
+    var commissionField = document.getElementById('commission-field');
+    if (!select || !commissionField) return;
+    function sync() {
+      commissionField.style.display = (select.value === 'superbroker') ? '' : 'none';
+    }
+    select.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+{% endif %}
 {% endblock %}
