@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if lead else 'New' }} {{ BUSINESS_LABELS[business] }} lead · Partnership CRM{% endblock %}
+{% block content %}
+{#- Helper: read value from submitted form first, then the lead, then default -#}
+{% macro v(field, default='') -%}
+  {%- if form and form.get(field) -%}{{ form.get(field) }}
+  {%- elif lead -%}
+    {%- if field == 'first_name' -%}{{ lead.first_name }}
+    {%- elif field == 'last_name' -%}{{ lead.last_name }}
+    {%- elif field == 'organization' -%}{{ lead.organization }}
+    {%- elif field == 'notes' -%}{{ lead.notes }}
+    {%- elif field == 'monthly_amount' -%}{{ '%.2f'|format(lead.monthly_amount) }}
+    {%- elif field == 'commission_pct' and lead.commission_pct is not none -%}{{ '%.2f'|format(lead.commission_pct) }}
+    {%- elif field == 'follow_up_date' and lead.follow_up_date -%}{{ lead.follow_up_date.strftime('%Y-%m-%d') }}
+    {%- else -%}{{ default }}{%- endif -%}
+  {%- else -%}{{ default }}{%- endif -%}
+{%- endmacro %}
+
+<section class="page-header">
+  <h1>{{ 'Edit' if lead else 'New' }} {{ BUSINESS_LABELS[business] }} lead</h1>
+  <p class="muted">
+    {% if business == 'submattic' %}
+      Submattic leads contribute their full monthly payment to MRR.
+    {% else %}
+      Superbroker leads contribute monthly payment × commission % to MRR.
+    {% endif %}
+  </p>
+</section>
+
+<form method="post" class="card form-grid">
+  <div class="row">
+    <label>
+      First name *
+      <input type="text" name="first_name" required value="{{ v('first_name') }}" />
+    </label>
+    <label>
+      Last name *
+      <input type="text" name="last_name" required value="{{ v('last_name') }}" />
+    </label>
+  </div>
+
+  <label>
+    Organization
+    <input type="text" name="organization" value="{{ v('organization') }}" />
+  </label>
+
+  <div class="row">
+    <label>
+      Monthly amount (USD)
+      <input type="number" step="0.01" min="0" name="monthly_amount" value="{{ v('monthly_amount', '0.00') }}" />
+    </label>
+    {% if business == 'superbroker' %}
+    <label>
+      Commission % (typically 1–5)
+      <input type="number" step="0.01" min="0" max="100" name="commission_pct" value="{{ v('commission_pct') }}" placeholder="e.g. 3" />
+    </label>
+    {% endif %}
+  </div>
+
+  <div class="row">
+    <label>
+      Status
+      {% set current_status = form.get('status') if form and form.get('status') else (lead.status if lead else 'prospect') %}
+      <select name="status">
+        {% for key, label in STATUS_LABELS.items() %}
+        <option value="{{ key }}" {% if current_status == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      Follow-up date
+      <input type="date" name="follow_up_date" value="{{ v('follow_up_date') }}" />
+    </label>
+  </div>
+
+  {% if lead %}
+  <label>
+    Owner
+    {% set current_owner = form.get('owner_id') if form and form.get('owner_id') else lead.owner_id %}
+    <select name="owner_id">
+      {% for u in all_users %}
+      <option value="{{ u.id }}" {% if current_owner|string == u.id|string %}selected{% endif %}>{{ u.display_name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+
+  <label>
+    Notes
+    <textarea name="notes" rows="4" placeholder="Anything to remember about this lead...">{{ v('notes') }}</textarea>
+  </label>
+
+  <div class="form-actions">
+    <button type="submit" class="btn-primary">{{ 'Save changes' if lead else 'Add lead' }}</button>
+    <a class="btn-link" href="{{ url_for('list_leads', business=business) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

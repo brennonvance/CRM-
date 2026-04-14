@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Account · Partnership CRM{% endblock %}
+{% block content %}
+<section class="page-header">
+  <h1>Account</h1>
+  <p class="muted">Signed in as <strong>{{ current_user.display_name }}</strong> ({{ current_user.username }}).</p>
+</section>
+
+<form method="post" class="card form-grid">
+  <h2>Change password</h2>
+  <label>
+    Current password
+    <input type="password" name="current_password" required />
+  </label>
+  <label>
+    New password
+    <input type="password" name="new_password" required />
+  </label>
+  <label>
+    Confirm new password
+    <input type="password" name="confirm_password" required />
+  </label>
+  <div class="form-actions">
+    <button type="submit" class="btn-primary">Update password</button>
+  </div>
+</form>
+{% endblock %}

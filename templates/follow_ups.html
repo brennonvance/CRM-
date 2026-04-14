@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Follow-ups · Partnership CRM{% endblock %}
+{% block content %}
+<section class="page-header">
+  <h1>Follow-ups</h1>
+  <p class="muted">Prospects you haven't closed yet across both businesses.</p>
+</section>
+
+{% if leads %}
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Follow-up date</th>
+      <th>Lead</th>
+      <th>Organization</th>
+      <th>Business</th>
+      <th>Owner</th>
+      <th>Potential monthly</th>
+      <th>Notes</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for lead in leads %}
+    <tr {% if lead.follow_up_date and lead.follow_up_date < today %}class="overdue"{% endif %}>
+      <td>
+        {% if lead.follow_up_date %}
+          {{ lead.follow_up_date.strftime('%Y-%m-%d') }}
+          {% if lead.follow_up_date < today %}<span class="overdue-text">overdue</span>{% endif %}
+        {% else %}<span class="muted">unscheduled</span>{% endif %}
+      </td>
+      <td><strong>{{ lead.full_name }}</strong></td>
+      <td>{{ lead.organization or '—' }}</td>
+      <td>{{ BUSINESS_LABELS[lead.business] }}</td>
+      <td>{{ lead.owner.display_name }}</td>
+      <td>
+        ${{ '%.2f'|format(lead.monthly_amount) }}
+        {% if lead.business == 'superbroker' and lead.commission_pct is not none %}
+          <span class="muted small">@ {{ '%.2f'|format(lead.commission_pct) }}% → ${{ '%.2f'|format(lead.monthly_commission) }}</span>
+        {% endif %}
+      </td>
+      <td class="notes-cell">{{ lead.notes or '' }}</td>
+      <td><a href="{{ url_for('edit_lead', lead_id=lead.id) }}">Edit</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty">
+  <p>No open prospects right now. When you add a lead with status "Prospect" it will appear here.</p>
+</div>
+{% endif %}
+{% endblock %}

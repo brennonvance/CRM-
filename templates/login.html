@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Partnership CRM{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <h1>Partnership CRM</h1>
+  <p class="muted">Sign in to track Submattic and Superbroker.</p>
+  <form method="post" class="card">
+    <label>
+      Username
+      <input type="text" name="username" autofocus required />
+    </label>
+    <label>
+      Password
+      <input type="password" name="password" required />
+    </label>
+    <button type="submit" class="btn-primary">Sign in</button>
+  </form>
+  <p class="muted small">
+    Default accounts: <code>brennon</code> / <code>james</code> &mdash;
+    password <code>changeme</code>. Update yours from the Account page after signing in.
+  </p>
+</div>
+{% endblock %}

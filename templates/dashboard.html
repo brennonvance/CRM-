@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Partnership CRM{% endblock %}
+{% block content %}
+<section class="page-header">
+  <h1>Dashboard</h1>
+  <p class="muted">Shared view of what's happening across Submattic and Superbroker.</p>
+</section>
+
+<section class="kpi-row">
+  <div class="kpi">
+    <div class="kpi-label">Combined MRR</div>
+    <div class="kpi-value">${{ '%.2f'|format(combined_mrr) }}</div>
+    <div class="kpi-sub">Both businesses, both partners</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Submattic MRR</div>
+    <div class="kpi-value">${{ '%.2f'|format(totals['submattic']) }}</div>
+    <div class="kpi-sub">All paying customers</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Superbroker MRR</div>
+    <div class="kpi-value">${{ '%.2f'|format(totals['superbroker']) }}</div>
+    <div class="kpi-sub">From commissions only</div>
+  </div>
+</section>
+
+<section>
+  <h2>By partner</h2>
+  <div class="grid">
+    {% for user in users %}
+    <div class="card">
+      <h3>{{ user.display_name }}</h3>
+      {% set user_total = stats[user.id]['submattic']['mrr'] + stats[user.id]['superbroker']['mrr'] %}
+      <div class="user-total">Total MRR: <strong>${{ '%.2f'|format(user_total) }}</strong></div>
+      <table class="mini-table">
+        <thead>
+          <tr><th>Business</th><th>MRR</th><th>Customers</th><th>Prospects</th></tr>
+        </thead>
+        <tbody>
+          {% for biz in ['submattic', 'superbroker'] %}
+          <tr>
+            <td>{{ BUSINESS_LABELS[biz] }}</td>
+            <td>${{ '%.2f'|format(stats[user.id][biz]['mrr']) }}</td>
+            <td>{{ stats[user.id][biz]['customer_count'] }}</td>
+            <td>{{ stats[user.id][biz]['prospect_count'] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section>
+  <h2>Upcoming follow-ups</h2>
+  {% if upcoming %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Date</th><th>Lead</th><th>Organization</th><th>Business</th><th>Owner</th><th>Monthly</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for lead in upcoming %}
+      <tr {% if lead.follow_up_date and lead.follow_up_date < today %}class="overdue"{% endif %}>
+        <td>{{ lead.follow_up_date.strftime('%Y-%m-%d') if lead.follow_up_date else '—' }}</td>
+        <td><a href="{{ url_for('edit_lead', lead_id=lead.id) }}">{{ lead.full_name }}</a></td>
+        <td>{{ lead.organization or '—' }}</td>
+        <td>{{ BUSINESS_LABELS[lead.business] }}</td>
+        <td>{{ lead.owner.display_name }}</td>
+        <td>${{ '%.2f'|format(lead.monthly_amount) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No follow-ups scheduled. Add a prospect with a follow-up date to see it here.</p>
+  {% endif %}
+</section>
+{% endblock %}
