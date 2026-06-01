@@ -16,6 +16,7 @@ from flask import (
     request,
     url_for,
 )
+from sqlalchemy import text
 from flask_login import (
     LoginManager,
     UserMixin,
@@ -72,6 +73,8 @@ class Lead(db.Model):
     commission_pct = db.Column(db.Float, nullable=True)  # superbroker only
     status = db.Column(db.String(32), nullable=False, default="prospect")
     notes = db.Column(db.Text, nullable=False, default="")
+    email = db.Column(db.String(200), nullable=True)
+    phone = db.Column(db.String(50), nullable=True)
     follow_up_date = db.Column(db.Date, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(
@@ -123,6 +126,7 @@ def create_app() -> Flask:
 
     with app.app_context():
         db.create_all()
+        _migrate_add_columns(app)
         seed_default_users()
 
     @app.context_processor
@@ -135,6 +139,21 @@ def create_app() -> Flask:
         }
 
     return app
+
+
+BOOKING_URL = "https://link.submattic.com/widget/booking/MSmZcZkBmle1d85fhPfG"
+
+
+def _migrate_add_columns(app: Flask) -> None:
+    """Safely add new nullable columns to existing databases."""
+    new_cols = [("email", "VARCHAR(200)"), ("phone", "VARCHAR(50)")]
+    with db.engine.connect() as conn:
+        for col, col_type in new_cols:
+            try:
+                conn.execute(text(f"ALTER TABLE leads ADD COLUMN {col} {col_type}"))
+                conn.commit()
+            except Exception:
+                pass  # Column already exists
 
 
 def seed_default_users() -> None:
@@ -327,6 +346,44 @@ def register_routes(app: Flask) -> None:
             .all()
         )
         return render_template("follow_ups.html", leads=leads)
+
+    @app.route("/event", methods=["GET", "POST"])
+    def event_capture():
+        """Public lead capture page for business events. No login required."""
+        if request.method == "POST":
+            first = request.form.get("first_name", "").strip()
+            last = request.form.get("last_name", "").strip()
+            org = request.form.get("organization", "").strip()
+            email = request.form.get("email", "").strip()
+            phone = request.form.get("phone", "").strip()
+            notes = request.form.get("notes", "").strip()
+
+            if not first or not last:
+                error = "First and last name are required."
+                return render_template("event_capture.html", error=error, booking_url=BOOKING_URL, form=request.form)
+
+            brennon = User.query.filter_by(username="brennon").first()
+            owner_id = brennon.id if brennon else User.query.order_by(User.id).first().id
+
+            lead = Lead(
+                owner_id=owner_id,
+                business="submattic",
+                first_name=first,
+                last_name=last,
+                organization=org,
+                email=email,
+                phone=phone,
+                notes=notes,
+                status="prospect",
+            )
+            db.session.add(lead)
+            db.session.commit()
+
+            return redirect(url_for("event_capture", success="1", name=first))
+
+        submitted = request.args.get("success") == "1"
+        name = request.args.get("name", "")
+        return render_template("event_capture.html", submitted=submitted, name=name, booking_url=BOOKING_URL, form={})
 
     @app.route("/account", methods=["GET", "POST"])
     @login_required
